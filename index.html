@@ -1,63 +1,162 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moja Booru</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #14171c; color: #eef1f4; margin: 0; padding: 16px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    button { background: #262c36; color: #eef1f4; border: 1px solid #3a4352; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-    button.active { background: #4f7cff; border-color: #4f7cff; color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-    .card { background: #1d222b; border-radius: 8px; padding: 8px; }
-    .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; display: block; }
-    .card-tags { font-size: 12px; color: #9aa6b8; margin-top: 6px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danbooru Tag Sorter</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-color: #ffffff;
+            --primary-color: #007bff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-color);
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h2 { margin-top: 0; text-align: center; color: var(--primary-color); }
+
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+
+        input[type="text"] {
+            width: 100%; padding: 10px;
+            border: 1px solid #ccc; border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%; padding: 10px;
+            background-color: var(--primary-color);
+            color: white; border: none; border-radius: 5px;
+            cursor: pointer; font-size: 16px; margin-bottom: 10px;
+            transition: 0.3s;
+        }
+        button:hover { background-color: #0056b3; }
+        button.secondary { background-color: #28a745; }
+        button.secondary:hover { background-color: #218838; }
+
+        textarea {
+            width: 100%; height: 100px; padding: 10px;
+            border: 1px solid #ccc; border-radius: 5px;
+            box-sizing: border-box; resize: vertical;
+            font-family: monospace; font-size: 0.9em;
+        }
+
+        .status { text-align: center; margin-bottom: 10px; min-height: 1.2em; font-size: 0.9em;}
+        .error { color: red; }
+        .success { color: green; }
+        
+        #previewTags {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 50px;
+        }
+
+        .tag-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: white;
+        }
+
+        .tag-artist { background-color: #c00004; }   
+        .tag-copyright { background-color: #a0a; }    
+        .tag-character { background-color: #00aa00; } 
+        .tag-general { background-color: #007bff; }   
+        .tag-meta { background-color: #fd7e14; }   
+
+        .options { display: flex; gap: 15px; margin-bottom: 10px; font-size: 0.9em; }
+    </style>
 </head>
 <body>
-  <h1>Moja Booru</h1>
-  <div class="tags" id="tagBar"></div>
-  <div class="grid" id="grid"></div>
 
-  <script>
-    // Tu dopisujesz swoje obrazki i ich tagi:
-    const posts = [
-      { src: "https://picsum.photos/400/300?random=11", tags: ["natura", "krajobraz"] },
-      { src: "https://picsum.photos/400/300?random=12", tags: ["miasto", "noc"] },
-      { src: "https://picsum.photos/400/300?random=13", tags: ["natura", "zwierzęta"] },
-      { src: "https://picsum.photos/400/300?random=14", tags: ["sztuka", "noc"] }
-    ];
+    <div class="container">
+        <h2>Danbooru Tag Parser</h2>
+        
+        <div class="input-group">
+            <label for="urlInput">Paste Link Danbooru:</label>
+            <input type="text" id="urlInput" placeholder="https://danbooru.donmai.us/posts/123456">
+        </div>
 
-    let activeTag = "wszystkie";
-    const allTags = ["wszystkie", ...new Set(posts.flatMap(p => p.tags))];
+        <div class="options">
+            <label><input type="checkbox" id="commaCheck" checked> use coma (,)</label>
+            <label><input type="checkbox" id="underscoreCheck"> dlete Underscore (_)</label>
+        </div>
 
-    function render() {
-      const tagBar = document.getElementById("tagBar");
-      tagBar.innerHTML = "";
-      allTags.forEach(tag => {
-        const btn = document.createElement("button");
-        btn.textContent = tag;
-        if (tag === activeTag) btn.className = "active";
-        btn.onclick = () => { activeTag = tag; render(); };
-        tagBar.appendChild(btn);
-      });
+        <button onclick="fetchAndSortTags()">Extract</button>
+        
+        <div id="statusMessage" class="status"></div>
 
-      const grid = document.getElementById("grid");
-      grid.innerHTML = "";
-      const filtered = activeTag === "wszystkie"
-        ? posts
-        : posts.filter(p => p.tags.includes(activeTag));
+        <label>Preview Tags:</label>
+        <div id="previewTags"></div>
 
-      filtered.forEach(p => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `<img src="${p.src}" alt=""><div class="card-tags">${p.tags.join(", ")}</div>`;
-        grid.appendChild(card);
-      });
-    }
+        <div class="input-group">
+            <label for="resultArea">Result:</label>
+            <textarea id="resultArea" readonly></textarea>
+        </div>
 
-    render();
-  </script>
-</body>
-</html>
+        <button class="secondary" onclick="copyToClipboard()">copy all</button>
+    </div>
+
+    <script>
+        async function fetchAndSortTags() {
+            const urlInput = document.getElementById('urlInput').value;
+            const statusMsg = document.getElementById('statusMessage');
+            const resultArea = document.getElementById('resultArea');
+            const previewArea = document.getElementById('previewTags');
+            
+            const useComma = document.getElementById('commaCheck').checked;
+            const removeUnderscore = document.getElementById('underscoreCheck').checked;
+
+            statusMsg.textContent = "processing...";
+            statusMsg.className = "status";
+            resultArea.value = "";
+            previewArea.innerHTML = "";
+
+            const idMatch = urlInput.match(/posts\/(\d+)/);
+            if (!idMatch) {
+                statusMsg.textContent = "URL tidak valid. ID post tidak ditemukan.";
+                statusMsg.className = "status error";
+                return;
+            }
+
+            const postId = idMatch[1];
+            const apiUrl = `https://danbooru.donmai.us/posts/${postId}.json`;
+
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                const categories = [
+                    { key: 'tag_string_artist', class: 'tag-artist', label: 'Artist' },
+                    { key: 'tag_string_copyright', class: 'tag-copyright', label: 'Copyright' },
+                    { key: 'tag_string_character', class: 'tag-character', label: 'Character' },
+                    { key: 'tag_string_general', class: 'tag-general', label: 'General' },
+             
