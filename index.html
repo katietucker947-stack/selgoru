@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moja Booru</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #14171c; color: #eef1f4; margin: 0; padding: 16px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    button { background: #262c36; color: #eef1f4; border: 1px solid #3a4352; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+    button.active { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .card { background: #1d222b; border-radius: 8px; padding: 8px; }
+    .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; display: block; }
+    .card-tags { font-size: 12px; color: #9aa6b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Moja Booru</h1>
+  <div class="tags" id="tagBar"></div>
+  <div class="grid" id="grid"></div>
+
+  <script>
+    // Tu dopisujesz swoje obrazki i ich tagi:
+    const posts = [
+      { src: "https://picsum.photos/400/300?random=11", tags: ["natura", "krajobraz"] },
+      { src: "https://picsum.photos/400/300?random=12", tags: ["miasto", "noc"] },
+      { src: "https://picsum.photos/400/300?random=13", tags: ["natura", "zwierzęta"] },
+      { src: "https://picsum.photos/400/300?random=14", tags: ["sztuka", "noc"] }
+    ];
+
+    let activeTag = "wszystkie";
+    const allTags = ["wszystkie", ...new Set(posts.flatMap(p => p.tags))];
+
+    function render() {
+      const tagBar = document.getElementById("tagBar");
+      tagBar.innerHTML = "";
+      allTags.forEach(tag => {
+        const btn = document.createElement("button");
+        btn.textContent = tag;
+        if (tag === activeTag) btn.className = "active";
+        btn.onclick = () => { activeTag = tag; render(); };
+        tagBar.appendChild(btn);
+      });
+
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      const filtered = activeTag === "wszystkie"
+        ? posts
+        : posts.filter(p => p.tags.includes(activeTag));
+
+      filtered.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<img src="${p.src}" alt=""><div class="card-tags">${p.tags.join(", ")}</div>`;
+        grid.appendChild(card);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
